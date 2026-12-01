@@ -104,6 +104,9 @@ public:
     void set_authorized(bool a);
 
     void set_keep_cable_locked(bool enabled);
+    bool captive_cable_mode() const {
+        return keep_cable_locked;
+    }
 
     void set_ev_simplified_mode_evse_limit(bool l) {
         ev_simplified_mode_evse_limit = l;

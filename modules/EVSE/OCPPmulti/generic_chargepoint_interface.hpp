@@ -213,6 +213,7 @@ struct GenericChargePointInterface {
     virtual std::optional<std::string> get_setpoint_priority() = 0;
     virtual std::optional<std::string> get_tx_start_point() = 0;
     virtual std::optional<std::string> get_tx_stop_point() = 0;
+    virtual std::optional<bool> get_stop_tx_on_ev_side_disconnect() = 0;
 
     using ConnectorStructure = std::map<std::int32_t, std::int32_t>;
     using ConnectorStructureV16 = std::map<std::int32_t, std::map<std::int32_t, std::int32_t>>;

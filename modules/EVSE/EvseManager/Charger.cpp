@@ -1027,10 +1027,14 @@ void Charger::run_state_machine() {
                 signal_simple_event(types::evse_manager::SessionEventEnum::ChargingPausedEV);
             }
 
-            if (not shared_context.flag_transaction_active or not shared_context.flag_authorized or
-                not shared_context.flag_ev_plugged_in or shared_context.flag_disable_requested) {
+            if (not shared_context.flag_transaction_active or not shared_context.flag_authorized or ev_unplugged() or
+                shared_context.flag_disable_requested) {
                 session_log.evse(false, fmt::format("Stop in ChargingPausedEV: {}", stop_reason_flags()));
                 set_state(EvseState::StoppingCharging);
+                break;
+            }
+
+            if (not shared_context.flag_ev_plugged_in) {
                 break;
             }
 
@@ -1273,9 +1277,14 @@ void Charger::run_state_machine() {
             }
 
             // Those are fatal, so we can not recover without replugging.
-            if (not shared_context.flag_transaction_active or not shared_context.flag_ev_plugged_in or
-                not shared_context.flag_authorized or shared_context.flag_disable_requested) {
+            if (not shared_context.flag_transaction_active or ev_unplugged() or not shared_context.flag_authorized or
+                shared_context.flag_disable_requested) {
                 set_state(EvseState::Finished);
+                break;
+            }
+
+            if (not shared_context.flag_ev_plugged_in) {
+                set_state(EvseState::ChargingPausedEV);
                 break;
             }
 
@@ -1418,6 +1427,10 @@ void Charger::process_cp_events_state(CPEvent cp_event) {
         break;
 
     case EvseState::ChargingPausedEV:
+        if (cp_event == CPEvent::CarPluggedIn) {
+            shared_context.flag_ev_plugged_in = true;
+        }
+
         if (cp_event == CPEvent::CarRequestedPower) {
             shared_context.iec_allow_close_contactor = true;
             // For BASIC charging we can simply switch back to Charging
@@ -2820,6 +2833,20 @@ void Charger::set_transaction_stop_hold(std::function<bool()> hold) {
     Everest::scoped_lock_timeout lock(state_machine_mutex,
                                       Everest::MutexDescription::Charger_set_transaction_stop_hold);
     transaction_stop_hold = std::move(hold);
+}
+
+bool Charger::cable_left_in_socket() const {
+    return connector_type == types::evse_board_support::Connector_type::IEC62196Type2Socket and
+           bsp->read_pp_ampacity().has_value();
+}
+
+bool Charger::ev_side_disconnect_keeps_transaction() const {
+    return not stop_transaction_on_ev_side_disconnect and not shared_context.hlc_charging_active and
+           not bsp->captive_cable_mode() and cable_left_in_socket();
+}
+
+bool Charger::ev_unplugged() const {
+    return not shared_context.flag_ev_plugged_in and not ev_side_disconnect_keeps_transaction();
 }
 
 bool Charger::transaction_stop_held() const {

@@ -286,6 +286,10 @@ public:
         connector_type = t;
     }
 
+    void set_stop_transaction_on_ev_side_disconnect(bool value) {
+        stop_transaction_on_ev_side_disconnect = value;
+    }
+
     std::optional<types::evse_manager::StopTransactionReason> get_last_stop_transaction_reason();
 
     void cleanup_transactions_on_startup();
@@ -610,6 +614,11 @@ private:
     std::atomic<types::evse_board_support::Connector_type> connector_type{
         types::evse_board_support::Connector_type::IEC62196Type2Cable};
     const std::string evse_id;
+
+    std::atomic_bool stop_transaction_on_ev_side_disconnect{true};
+    bool cable_left_in_socket() const;
+    bool ev_side_disconnect_keeps_transaction() const;
+    bool ev_unplugged() const;
 
     EventQueue<ErrorHandlingEvents> error_handling_event_queue;
 

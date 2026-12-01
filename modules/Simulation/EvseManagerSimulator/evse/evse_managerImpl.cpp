@@ -103,5 +103,9 @@ types::evse_manager::SetDerAvailableResult evse_managerImpl::handle_set_der_avai
     return types::evse_manager::SetDerAvailableResult::Accepted;
 }
 
+void evse_managerImpl::handle_set_stop_transaction_on_ev_side_disconnect(bool& value) {
+    // your code for cmd set_stop_transaction_on_ev_side_disconnect goes here
+}
+
 } // namespace evse
 } // namespace module

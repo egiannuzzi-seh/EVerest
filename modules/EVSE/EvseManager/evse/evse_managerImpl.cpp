@@ -571,5 +571,9 @@ types::evse_manager::SetDerAvailableResult evse_managerImpl::handle_set_der_avai
     return types::evse_manager::SetDerAvailableResult::Accepted;
 }
 
+void evse_managerImpl::handle_set_stop_transaction_on_ev_side_disconnect(bool& value) {
+    mod->charger->set_stop_transaction_on_ev_side_disconnect(value);
+}
+
 } // namespace evse
 } // namespace module

@@ -30,6 +30,7 @@ constexpr const auto CONTRACT_CERTIFICATE_INSTALLATION_ENABLED_VAR_NAME = "Contr
 constexpr const auto EV_CONNECTION_TIMEOUT_VAR_NAME = "EVConnectionTimeOut";
 constexpr const auto MASTER_PASS_GROUP_ID_VAR_NAME = "MasterPassGroupId";
 constexpr const auto PNC_ENABLED_VAR_NAME = "PnCEnabled";
+constexpr const auto STOP_TX_ON_EV_SIDE_DISCONNECT_VAR_NAME = "StopTxOnEVSideDisconnect";
 constexpr const auto TX_START_POINT_VAR_NAME = "TxStartPoint";
 constexpr const auto TX_STOP_POINT_VAR_NAME = "TxStopPoint";
 
@@ -837,6 +838,11 @@ void GenericOcpp::ready_module_configuration() {
         mv_requires.auth.call_set_master_pass_group_id(master_pass_group_id.value());
     }
 
+    const auto stop_tx_on_ev_side_disconnect = mv_charge_point.get_stop_tx_on_ev_side_disconnect();
+    if (stop_tx_on_ev_side_disconnect) {
+        set_stop_tx_on_ev_side_disconnect(stop_tx_on_ev_side_disconnect.value());
+    }
+
     types::evse_manager::PlugAndChargeConfiguration pnc_config;
 
     const auto iso15118_pnc_enabled = mv_charge_point.get_pnc_enabled();
@@ -851,6 +857,12 @@ void GenericOcpp::ready_module_configuration() {
 
     for (const auto& evse_manager : mv_requires.evse_manager) {
         evse_manager->call_set_plug_and_charge_configuration(pnc_config);
+    }
+}
+
+void GenericOcpp::set_stop_tx_on_ev_side_disconnect(bool value) {
+    for (const auto& evse_manager : mv_requires.evse_manager) {
+        evse_manager->call_set_stop_transaction_on_ev_side_disconnect(value);
     }
 }
 
@@ -1909,6 +1921,9 @@ void GenericOcpp::cb_variable_set(const ocpp::v2::SetVariableData& set_variable_
                 EVLOG_error << "Could not parse EVConnectionTimeOut and did not set it in Auth module, error: "
                             << e.what();
             }
+        } else if (name == STOP_TX_ON_EV_SIDE_DISCONNECT_VAR_NAME) {
+            set_stop_tx_on_ev_side_disconnect(
+                ocpp::conversions::string_to_bool(set_variable_data.attributeValue.get()));
         } else if (name == TX_STOP_POINT_VAR_NAME) {
             const auto tx_stop_points = get_tx_start_stop_points(set_variable_data.attributeValue.get());
             if (tx_stop_points.empty()) {

@@ -136,6 +136,11 @@ std::optional<std::string> GenericChargePoint::get_tx_stop_point() {
     return m_active_ptr->get_tx_stop_point();
 }
 
+std::optional<bool> GenericChargePoint::get_stop_tx_on_ev_side_disconnect() {
+    check_configured("get_stop_tx_on_ev_side_disconnect");
+    return m_active_ptr->get_stop_tx_on_ev_side_disconnect();
+}
+
 std::vector<ocpp::v2::EnhancedCompositeSchedule>
 GenericChargePoint::get_all_composite_schedules(std::int32_t duration_s, ocpp::v2::ChargingRateUnitEnum unit) {
     check_configured("get_all_composite_schedules");
