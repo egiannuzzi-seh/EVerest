@@ -23,6 +23,7 @@ constexpr const auto EV_CONNECTION_TIMEOUT_VAR_NAME = "EVConnectionTimeOut";
 constexpr const auto MASTER_PASS_GROUP_ID_VAR_NAME = "MasterPassGroupId";
 constexpr const auto PNC_ENABLED_VAR_NAME = "PnCEnabled";
 constexpr const auto SETPOINT_PRIORITY_VAR_NAME = "SetpointPriority";
+constexpr const auto STOP_TX_ON_EV_SIDE_DISCONNECT_VAR_NAME = "StopTxOnEVSideDisconnect";
 constexpr const auto TX_START_POINT_VAR_NAME = "TxStartPoint";
 constexpr const auto TX_STOP_POINT_VAR_NAME = "TxStopPoint";
 
@@ -580,6 +581,10 @@ std::optional<std::string> ChargePointV2::get_tx_stop_point() {
     return get_string(ocpp::v2::ControllerComponents::TxCtrlr, {TX_STOP_POINT_VAR_NAME},
                       ocpp::v2::AttributeEnum::Actual);
 }
+std::optional<bool> ChargePointV2::get_stop_tx_on_ev_side_disconnect() {
+    return get_bool(ocpp::v2::ControllerComponents::TxCtrlr, {STOP_TX_ON_EV_SIDE_DISCONNECT_VAR_NAME},
+                    ocpp::v2::AttributeEnum::Actual);
+}
 
 std::vector<ocpp::v2::EnhancedCompositeSchedule>
 ChargePointV2::get_all_composite_schedules(std::int32_t duration_s, ocpp::v2::ChargingRateUnitEnum unit) {
@@ -877,9 +882,6 @@ void ChargePointV2::on_event_transaction_finished(std::int32_t evse_id, std::int
                                                           ocpp::v2::TriggerReasonEnum::StopAuthorized);
             }
         } else {
-            // TODO(piet): If StopTxOnEVSideDisconnect is false, authorization shall still be present. This cannot only
-            // be handled within this module, but probably also within EvseManager and Auth
-
             // authorization is always withdrawn in case of TransactionFinished, so in case we haven't updated the
             // transaction handler yet, we have to do it
             // now

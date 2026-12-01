@@ -37,6 +37,7 @@ constexpr const auto ISO15118_PNC_ENABLED_CONFIG_KEY = "ISO15118PnCEnabled";
 constexpr const auto ISO15118_PNC_ENABLED_COMPONENT = "ISO15118Ctrlr";
 constexpr const auto ISO15118_PNC_ENABLED_VARIABLE = "PnCEnabled";
 
+constexpr const auto STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_CONFIG_KEY = "StopTransactionOnEVSideDisconnect";
 constexpr const auto SUPPLY_VOLTAGE_CONFIG_KEY = "SupplyVoltage";
 
 constexpr const auto SWITCHING_PHASES_REASON = "SwitchingPhases";
@@ -707,6 +708,11 @@ std::optional<std::string> ChargePointV16::get_tx_start_point() {
 
 std::optional<std::string> ChargePointV16::get_tx_stop_point() {
     return {};
+}
+
+std::optional<bool> ChargePointV16::get_stop_tx_on_ev_side_disconnect() {
+    check_configured("get_stop_tx_on_ev_side_disconnect");
+    return get<bool>(*m_charge_point, STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_CONFIG_KEY);
 }
 
 std::vector<ocpp::v2::EnhancedCompositeSchedule>
