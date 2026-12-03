@@ -520,6 +520,12 @@ std::optional<json> ModuleAdapter::evse_manager_call_set_plug_and_charge_configu
     return {};
 }
 
+std::optional<json> ModuleAdapter::evse_manager_call_set_stop_transaction_on_ev_side_disconnect(const Requirement& req,
+                                                                                                const json& args) {
+    publish_fn("evse_manager", "call_set_stop_transaction_on_ev_side_disconnect", req.index, args);
+    return {};
+}
+
 std::optional<json> ModuleAdapter::evse_manager_call_stop_transaction(const Requirement& req, const json& args) {
     // evse_manager interface
     // stop_transaction:
@@ -1030,6 +1036,8 @@ ModuleAdapter::ModuleAdapter() : m_error_type_map(std::make_shared<Everest::erro
     m_call_implementations.insert({"reserve_now", &ModuleAdapter::reservation_call_reserve_now});
     m_call_implementations.insert({"reset", &ModuleAdapter::system_call_reset});
     m_call_implementations.insert({"set_der_available", &ModuleAdapter::evse_manager_call_set_der_available});
+    m_call_implementations.insert({"set_stop_transaction_on_ev_side_disconnect",
+                                   &ModuleAdapter::evse_manager_call_set_stop_transaction_on_ev_side_disconnect});
     m_call_implementations.insert({"resume_charging", &ModuleAdapter::evse_manager_call_resume_charging});
     m_call_implementations.insert({"set_connection_timeout", &ModuleAdapter::auth_call_set_connection_timeout});
     m_call_implementations.insert({"set_display_message", &ModuleAdapter::display_message_call_set_display_message});
