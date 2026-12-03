@@ -38,6 +38,8 @@ constexpr const auto ISO15118_PNC_ENABLED_COMPONENT = "ISO15118Ctrlr";
 constexpr const auto ISO15118_PNC_ENABLED_VARIABLE = "PnCEnabled";
 
 constexpr const auto STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_CONFIG_KEY = "StopTransactionOnEVSideDisconnect";
+constexpr const auto STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_COMPONENT = "TxCtrlr";
+constexpr const auto STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_VARIABLE = "StopTxOnEVSideDisconnect";
 constexpr const auto SUPPLY_VOLTAGE_CONFIG_KEY = "SupplyVoltage";
 
 constexpr const auto SWITCHING_PHASES_REASON = "SwitchingPhases";
@@ -197,6 +199,10 @@ void ChargePointV16::cb_generic_configuration_key_changed(const ocpp::v16::KeyVa
         } else if (key_value.key == CENTRAL_CONTRACT_VALIDATION_ALLOWED_CONFIG_KEY) {
             data.component = {CENTRAL_CONTRACT_VALIDATION_ALLOWED_COMPONENT};
             data.variable = {CENTRAL_CONTRACT_VALIDATION_ALLOWED_VARIABLE};
+            send = true;
+        } else if (key_value.key == STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_CONFIG_KEY) {
+            data.component = {STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_COMPONENT};
+            data.variable = {STOP_TRANSACTION_ON_EV_SIDE_DISCONNECT_VARIABLE};
             send = true;
         }
 
