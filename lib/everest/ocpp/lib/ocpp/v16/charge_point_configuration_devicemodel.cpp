@@ -921,6 +921,11 @@ ChargePointConfigurationDeviceModel::setInternalTransactionMessageRetryInterval(
 }
 
 ChargePointConfigurationDeviceModel::SetResult
+ChargePointConfigurationDeviceModel::setInternalStopTransactionOnEVSideDisconnect(const std::string& value) {
+    return set_value(isBool, *storage, resolver, keys::valid_keys::StopTransactionOnEVSideDisconnect, value);
+}
+
+ChargePointConfigurationDeviceModel::SetResult
 ChargePointConfigurationDeviceModel::setInternalUnlockConnectorOnEVSideDisconnect(const std::string& value) {
     return set_value(isBool, *storage, resolver, keys::valid_keys::UnlockConnectorOnEVSideDisconnect, value);
 }
@@ -3824,6 +3829,9 @@ std::optional<ConfigurationStatus> ChargePointConfigurationDeviceModel::set(cons
         case keys::valid_keys::TransactionMessageRetryInterval:
             result = convert(setInternalTransactionMessageRetryInterval(value_str));
             break;
+        case keys::valid_keys::StopTransactionOnEVSideDisconnect:
+            result = convert(setInternalStopTransactionOnEVSideDisconnect(value_str));
+            break;
         case keys::valid_keys::UnlockConnectorOnEVSideDisconnect:
             result = convert(setInternalUnlockConnectorOnEVSideDisconnect(value_str));
             break;
@@ -3915,7 +3923,6 @@ std::optional<ConfigurationStatus> ChargePointConfigurationDeviceModel::set(cons
         case keys::valid_keys::UseTPMSeccLeafCertificate:
         case keys::valid_keys::ConnectorPhaseRotationMaxLength:
         case keys::valid_keys::GetConfigurationMaxKeys:
-        case keys::valid_keys::StopTransactionOnEVSideDisconnect:
         case keys::valid_keys::SupportedFeatureProfilesMaxLength:
         case keys::valid_keys::CustomMultiLanguageMessages:
         case keys::valid_keys::NumberOfDecimalsForCostValues:

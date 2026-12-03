@@ -80,6 +80,7 @@ protected:
     SetResult setInternalStopTxnSampledData(const std::string& value);
     SetResult setInternalTransactionMessageAttempts(const std::string& value);
     SetResult setInternalTransactionMessageRetryInterval(const std::string& value);
+    SetResult setInternalStopTransactionOnEVSideDisconnect(const std::string& value);
     SetResult setInternalUnlockConnectorOnEVSideDisconnect(const std::string& value);
     SetResult setInternalWebsocketPingInterval(const std::string& value);
 
