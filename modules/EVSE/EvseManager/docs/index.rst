@@ -88,6 +88,28 @@ back out within the delay, no lock is engaged. Set it to ``0`` to lock
 immediately. The timer checks every 500 ms, so the effective delay is rounded up
 to the next multiple of 500 ms.
 
+Transaction on EV-side disconnect
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+By default unplugging the cable on the EV side ends the transaction. The
+``set_stop_transaction_on_ev_side_disconnect`` command changes this at runtime;
+the OCPP module sets it from ``StopTransactionOnEVSideDisconnect`` (OCPP 1.6)
+or ``TxCtrlr.StopTxOnEVSideDisconnect`` (OCPP 2.x).
+
+When set to ``false`` and the cable stays in the socket (``ac_pp_ampacity``
+reports a cable), an EV-side unplug keeps the transaction and its
+authorization: the session goes through ``StoppingCharging`` to
+``ChargingPausedEV`` and waits there in X1. Plugging the EV in again resumes
+charging as after an EV pause. The transaction ends with reason
+``EVDisconnected`` once the cable is removed from the socket, or earlier on a
+disable, a deauthorization or when the setting is switched back to ``true``.
+
+The setting has no effect on a fixed attached cable, on HLC sessions and in
+captive cable mode, where the cable never leaves the socket. Like captive cable
+mode, it requires a board_support driver that publishes ``ac_pp_ampacity`` on
+every change, including the cable removal in CP state A; otherwise the
+transaction does not end until the next disable or deauthorization.
+
 DC Configuration
 ----------------
 
@@ -268,7 +290,7 @@ Charging State Machine
        ChargingPausedEVSE --> StoppingCharging : Deauth or unplugged
 
        %% Post-Stop logic
-       StoppingCharging --> ChargingPausedEV : EV-initiated pause
+       StoppingCharging --> ChargingPausedEV : EV-initiated pause or EV-side unplug keeping the transaction
 
 State Transitions
 -----------------
@@ -291,7 +313,8 @@ State Transitions
 * ``ChargingPausedEV`` -> ``PrepareCharging``: BCB toggle or ``CarRequestedPower``.
 * ``ChargingPausedEV`` -> ``ChargingPausedEVSE``: No power available (AC BASIC only).
 * ``ChargingPausedEVSE`` -> ``PrepareCharging``: Power available, no EVSE pause and errors cleared.
-* ``StoppingCharging`` -> ``ChargingPausedEV``: EV-initiated pause after stop sequence.
+* ``StoppingCharging`` -> ``ChargingPausedEV``: EV-initiated pause after stop sequence, or EV-side unplug
+  while the transaction is kept (see `Transaction on EV-side disconnect`_).
 * ``ChargingPausedEV`` / ``ChargingPausedEVSE`` -> ``T_step_X1`` -> ``T_step_EF`` -> same pause state: an
   established data link was lost while basic AC charging at a nominal duty cycle is paused ([V2G3-M07-05]).
 
