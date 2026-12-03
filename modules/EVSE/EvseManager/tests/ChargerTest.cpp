@@ -10,7 +10,8 @@
 
 namespace module {
 std::vector<std::string> observed_cp_state_commands;
-}
+std::optional<double> stub_pp_ampacity;
+} // namespace module
 
 namespace {
 using namespace module;
@@ -1888,6 +1889,124 @@ TEST_F(ChargerMinX1Test, CpStateEArmsTheTimer) {
     EXPECT_FALSE(pwm_on());
 }
 
+// OCPP 1.6 StopTransactionOnEVSideDisconnect / OCPP 2.x TxCtrlr.StopTxOnEVSideDisconnect: basic AC charging on a
+// socket, the cable is unplugged on the EV side while it stays in the socket.
+struct ChargerEvSideDisconnectTest : public ChargerMinX1Test {
+    using EnableDisableSource = types::evse_manager::EnableDisableSource;
+    using SessionEvent = types::evse_manager::SessionEventEnum;
+    using StopReason = types::evse_manager::StopTransactionReason;
+
+    void SetUp() override {
+        ChargerMinX1Test::SetUp();
+        stub_pp_ampacity = 32.;
+        charger->set_stop_transaction_on_ev_side_disconnect(false);
+        auto& ctx = charger->get_shared_context();
+        ctx.session_active = true;
+        ctx.pwm_running = true;
+        ctx.contactor_open = false;
+        ctx.iec_allow_close_contactor = true;
+        charger->get_internal_context().update_pwm_last_duty_cycle = 0.27;
+        charger->current_state(Charger::EvseState::Charging);
+        charger->run_state_machine();
+        charger->get_internal_context().last_pwm_update = std::chrono::steady_clock::now() - std::chrono::seconds(10);
+    }
+
+    void TearDown() override {
+        stub_pp_ampacity.reset();
+        ChargerMinX1Test::TearDown();
+    }
+
+    void unplug_on_ev_side() {
+        charger->process_event(CPEvent::CarUnplugged);
+        charger->process_event(CPEvent::PowerOff);
+    }
+
+    void expect_transaction_ended(Charger::EvseState state, StopReason reason) {
+        auto& ctx = charger->get_shared_context();
+        EXPECT_EQ(charger->current_state(), state);
+        EXPECT_FALSE(ctx.flag_transaction_active);
+        EXPECT_EQ(ctx.last_stop_transaction_reason, reason);
+    }
+};
+
+TEST_F(ChargerEvSideDisconnectTest, EndsTransactionByDefault) {
+    charger->set_stop_transaction_on_ev_side_disconnect(true);
+    unplug_on_ev_side();
+    expect_transaction_ended(Charger::EvseState::Idle, StopReason::EVDisconnected);
+    EXPECT_EQ(last_event, SessionEvent::SessionFinished);
+}
+
+TEST_F(ChargerEvSideDisconnectTest, KeepsTransactionWhileCableInSocket) {
+    unplug_on_ev_side();
+    auto& ctx = charger->get_shared_context();
+    EXPECT_EQ(charger->current_state(), Charger::EvseState::ChargingPausedEV);
+    EXPECT_TRUE(ctx.flag_transaction_active);
+    EXPECT_TRUE(ctx.flag_authorized);
+    EXPECT_EQ(last_event, SessionEvent::ChargingPausedEV);
+
+    pwm_off_since(std::chrono::minutes(5));
+    charger->run_state_machine();
+    EXPECT_EQ(charger->current_state(), Charger::EvseState::ChargingPausedEV);
+    EXPECT_FALSE(pwm_on());
+}
+
+TEST_F(ChargerEvSideDisconnectTest, ResumesWhenEvIsPluggedInAgain) {
+    unplug_on_ev_side();
+    pwm_off_since(std::chrono::seconds(3));
+
+    charger->process_event(CPEvent::CarPluggedIn);
+    auto& ctx = charger->get_shared_context();
+    EXPECT_TRUE(ctx.flag_ev_plugged_in);
+    EXPECT_EQ(charger->current_state(), Charger::EvseState::ChargingPausedEV);
+    EXPECT_TRUE(pwm_on());
+
+    charger->process_event(CPEvent::CarRequestedPower);
+    EXPECT_TRUE(charger->current_state() == Charger::EvseState::PrepareCharging or
+                charger->current_state() == Charger::EvseState::Charging);
+    EXPECT_TRUE(ctx.flag_transaction_active);
+}
+
+TEST_F(ChargerEvSideDisconnectTest, EndsTransactionWhenCableLeavesSocket) {
+    unplug_on_ev_side();
+    stub_pp_ampacity.reset();
+    charger->run_state_machine();
+    expect_transaction_ended(Charger::EvseState::Idle, StopReason::EVDisconnected);
+    EXPECT_EQ(last_event, SessionEvent::SessionFinished);
+}
+
+TEST_F(ChargerEvSideDisconnectTest, EndsTransactionWhenSwitchedBackWhileEvIsAway) {
+    unplug_on_ev_side();
+    charger->set_stop_transaction_on_ev_side_disconnect(true);
+    charger->run_state_machine();
+    expect_transaction_ended(Charger::EvseState::Idle, StopReason::EVDisconnected);
+}
+
+TEST_F(ChargerEvSideDisconnectTest, DisableEndsTransactionWhileCableInSocket) {
+    unplug_on_ev_side();
+    constexpr EnableDisableSource disable_source{types::evse_manager::Enable_source::CSMS,
+                                                 types::evse_manager::Enable_state::Disable, 100};
+    EXPECT_FALSE(charger->enable_disable(1, disable_source));
+    expect_transaction_ended(Charger::EvseState::Disabled, StopReason::EVSEDisabled);
+}
+
+TEST_F(ChargerEvSideDisconnectTest, CaptiveCableEndsTransaction) {
+    charger_bsp->set_keep_cable_locked(true);
+    unplug_on_ev_side();
+    expect_transaction_ended(Charger::EvseState::Idle, StopReason::EVDisconnected);
+}
+
+TEST_F(ChargerEvSideDisconnectTest, AttachedCableEndsTransaction) {
+    charger->set_connector_type(types::evse_board_support::Connector_type::IEC62196Type2Cable);
+    unplug_on_ev_side();
+    expect_transaction_ended(Charger::EvseState::Idle, StopReason::EVDisconnected);
+}
+
+TEST_F(ChargerEvSideDisconnectTest, HlcSessionEndsTransaction) {
+    charger->get_shared_context().hlc_charging_active = true;
+    unplug_on_ev_side();
+    expect_transaction_ended(Charger::EvseState::Idle, StopReason::EVDisconnected);
+}
+
 // ----------------------------------------------------------------------------
 // IECStateMachine stub
 IECStateMachine::IECStateMachine(const std::unique_ptr<evse_board_supportIntf>& r_bsp_, bool lock_connector_in_state_b_,
@@ -1900,7 +2019,10 @@ void IECStateMachine::allow_power_on(bool value, types::evse_board_support::Reas
 }
 
 std::optional<double> IECStateMachine::read_pp_ampacity() {
-    return std::nullopt;
+    return stub_pp_ampacity;
+}
+void IECStateMachine::set_keep_cable_locked(bool enabled) {
+    keep_cable_locked = enabled;
 }
 void IECStateMachine::switch_three_phases_while_charging(bool n) {
 }

@@ -138,6 +138,7 @@ def implement_ocpp16_probe_commands(
         _add(evse_manager, "external_ready_to_start_charging", True)
         _add(evse_manager, "set_plug_and_charge_configuration", True)
         _add(evse_manager, "set_der_available", "Accepted")
+        _add(evse_manager, "set_stop_transaction_on_ev_side_disconnect", None)
 
     _add("security", "get_leaf_expiry_days_count", 42)
     _add("security", "get_v2g_ocsp_request_data", {"ocsp_request_data_list": []})

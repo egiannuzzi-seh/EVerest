@@ -353,6 +353,25 @@ TEST_F(GenericOcppRequiresTester, callSetPlugAndChargeConfiguration) {
     }
 }
 
+TEST_F(GenericOcppRequiresTester, callSetStopTransactionOnEvSideDisconnect) {
+    std::vector<json> received_0;
+    std::vector<json> received_1;
+    interfaces->subscribe_var(
+        "evse_manager", "call_set_stop_transaction_on_ev_side_disconnect", 0,
+        [&received_0](const auto&, const auto&, const auto& data) { received_0.push_back(data); });
+    interfaces->subscribe_var(
+        "evse_manager", "call_set_stop_transaction_on_ev_side_disconnect", 1,
+        [&received_1](const auto&, const auto&, const auto& data) { received_1.push_back(data); });
+
+    ocpp->ready_module_configuration();
+    ocpp::v2::SetVariableData data{"true", {{"TxCtrlr"}}, {{"StopTxOnEVSideDisconnect"}}};
+    ocpp->cb_variable_set(data);
+
+    const std::vector<json> expected{R"({"value":false})"_json, R"({"value":true})"_json};
+    EXPECT_EQ(received_0, expected);
+    EXPECT_EQ(received_1, expected);
+}
+
 TEST_F(GenericOcppRequiresTester, callStopTransaction) {
     // call_stop_transaction() used in cb_stop_transaction()
 

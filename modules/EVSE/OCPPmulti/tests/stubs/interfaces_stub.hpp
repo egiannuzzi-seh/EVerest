@@ -155,6 +155,8 @@ protected:
     virtual std::optional<json> evse_manager_call_set_plug_and_charge_configuration(const Requirement& req,
                                                                                     const json& args);
     virtual std::optional<json> evse_manager_call_stop_transaction(const Requirement& req, const json& args);
+    virtual std::optional<json> evse_manager_call_set_stop_transaction_on_ev_side_disconnect(const Requirement& req,
+                                                                                             const json& args);
     virtual std::optional<json> evse_manager_call_update_allowed_energy_transfer_modes(const Requirement& req,
                                                                                        const json& args);
     virtual std::optional<json> external_energy_limits_call_set_external_limits(const Requirement& req,

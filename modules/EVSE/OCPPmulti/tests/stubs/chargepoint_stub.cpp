@@ -26,6 +26,8 @@ constexpr const auto PNC_ENABLED_COMPONENT_NAME = "ISO15118Ctrlr";
 constexpr const auto PNC_ENABLED_VAR_NAME = "PnCEnabled";
 constexpr const auto SETPOINT_PRIORITY_COMPONENT_NAME = "SmartChargingCtrlr";
 constexpr const auto SETPOINT_PRIORITY_VAR_NAME = "SetpointPriority";
+constexpr const auto STOP_TX_ON_EV_SIDE_DISCONNECT_COMPONENT_NAME = "TxCtrlr";
+constexpr const auto STOP_TX_ON_EV_SIDE_DISCONNECT_VAR_NAME = "StopTxOnEVSideDisconnect";
 constexpr const auto TX_START_POINT_COMPONENT_NAME = "TxCtrlr";
 constexpr const auto TX_START_POINT_VAR_NAME = "TxStartPoint";
 constexpr const auto TX_STOP_POINT_COMPONENT_NAME = "TxCtrlr";
@@ -160,6 +162,10 @@ std::optional<std::string> ChargePointStub::get_tx_start_point() {
 }
 std::optional<std::string> ChargePointStub::get_tx_stop_point() {
     return get_string({TX_STOP_POINT_COMPONENT_NAME}, {TX_STOP_POINT_VAR_NAME}, ocpp::v2::AttributeEnum::Actual);
+}
+std::optional<bool> ChargePointStub::get_stop_tx_on_ev_side_disconnect() {
+    return get_bool({STOP_TX_ON_EV_SIDE_DISCONNECT_COMPONENT_NAME}, {STOP_TX_ON_EV_SIDE_DISCONNECT_VAR_NAME},
+                    ocpp::v2::AttributeEnum::Actual);
 }
 
 } // namespace stubs

@@ -303,6 +303,13 @@ def probe_module(
     implement_command(
         module,
         skip_implementation,
+        "ProbeModuleConnectorA",
+        "set_stop_transaction_on_ev_side_disconnect",
+        lambda arg: None,
+    )
+    implement_command(
+        module,
+        skip_implementation,
         "ProbeModuleConnectorB",
         "get_evse",
         lambda arg: {"id": 2, "connectors": [{"id": 1, "charge_mode": "AC", "hlc_capable": False}]},
@@ -397,6 +404,13 @@ def probe_module(
         "ProbeModuleConnectorB",
         "set_der_available",
         lambda arg: "Accepted",
+    )
+    implement_command(
+        module,
+        skip_implementation,
+        "ProbeModuleConnectorB",
+        "set_stop_transaction_on_ev_side_disconnect",
+        lambda arg: None,
     )
     implement_command(
         module,
