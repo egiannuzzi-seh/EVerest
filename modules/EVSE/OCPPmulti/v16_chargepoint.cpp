@@ -143,6 +143,12 @@ void ChargePointV16::cb_boot_notification_response(
 
 void ChargePointV16::cb_connection_state_changed(bool is_connected, int configuration_slot,
                                                  const ocpp::v2::NetworkConnectionProfile& network_connection_profile) {
+    if (is_connected) {
+        // libocpp persists ActiveNetworkProfile only on the OCPP 2.x path (confirm_successful_connection), while the
+        // 1.6 key surface and the B09.FR.22 write check in V16ConnectionConfigValidator rely on it
+        m_charge_point_configuration->set_active_network_profile_slot(configuration_slot,
+                                                                      ocpp::VARIABLE_ATTRIBUTE_VALUE_SOURCE_INTERNAL);
+    }
     m_callbacks_ptr->cb_connection_state_changed(
         module::conversions::to_everest_connection_status(is_connected, configuration_slot, network_connection_profile,
                                                           ocpp::OcppProtocolVersion::v16),

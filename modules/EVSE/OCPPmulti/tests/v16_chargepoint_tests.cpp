@@ -45,6 +45,12 @@ std::string vendor_error_code_orig(const Everest::error::Error& error) {
 
 namespace fs = std::filesystem;
 
+class ConnectableChargePointV16 : public ChargePointV16 {
+public:
+    using ChargePointV16::cb_connection_state_changed;
+    using ChargePointV16::ChargePointV16;
+};
+
 // ChargePointV16 on a real OCPP 1.6 stack backed by the device model; never started or connected
 class ChargePointV16ConfigurationTest : public testing::Test {
 protected:
@@ -52,7 +58,7 @@ protected:
     Requirement m_requirement{"ocpp", 0};
     evse_securityIntf m_security{&m_adapter, m_requirement, "security", std::nullopt};
     testing::NiceMock<stubs::GenericChargePointCallbacksMock> m_callbacks;
-    ChargePointV16 m_chargepoint{m_callbacks, m_security};
+    ConnectableChargePointV16 m_chargepoint{m_callbacks, m_security};
     fs::path m_work_dir;
 
     void SetUp() override {
@@ -277,6 +283,17 @@ TEST_F(ChargePointV16ConfigurationTest, centralSystemUriIsChangedThroughNetworkC
     EXPECT_EQ(set_variable("NetworkConfiguration", "OcppCsmsUrl", new_url, "2").attributeStatus,
               ocpp::v2::SetVariableStatusEnum::RebootRequired);
     EXPECT_EQ(get_variable("NetworkConfiguration", "OcppCsmsUrl", "2"), new_url);
+}
+
+TEST_F(ChargePointV16ConfigurationTest, connectedSlotBecomesActiveNetworkProfile) {
+    m_chargepoint.cb_connection_state_changed(true, 2, ocpp::v2::NetworkConnectionProfile{});
+    EXPECT_EQ(get_variable("OCPPCommCtrlr", "ActiveNetworkProfile"), "2");
+
+    m_chargepoint.cb_connection_state_changed(false, 1, ocpp::v2::NetworkConnectionProfile{});
+    EXPECT_EQ(get_variable("OCPPCommCtrlr", "ActiveNetworkProfile"), "2");
+
+    m_chargepoint.cb_connection_state_changed(true, 1, ocpp::v2::NetworkConnectionProfile{});
+    EXPECT_EQ(get_variable("OCPPCommCtrlr", "ActiveNetworkProfile"), "1");
 }
 
 TEST_F(ChargePointV16ConfigurationTest, evConnectionTimeoutIsReadFromConnectionTimeOutKey) {
