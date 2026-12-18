@@ -40,6 +40,7 @@ EVSE_MANAGER_COMMANDS = {
     "set_plug_and_charge_configuration": None,
     "update_allowed_energy_transfer_modes": "Rejected",
     "set_der_available": "Rejected",
+    "set_stop_transaction_on_ev_side_disconnect": None,
 }
 
 BOOT_TIMEOUT_S = 30

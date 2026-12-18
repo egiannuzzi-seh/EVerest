@@ -427,6 +427,9 @@ EVSE. Commands used include:
 * **external_ready_to_start_charging** to signal that OCPP is ready
 * **set_plug_and_charge_configuration** to apply the Plug&Charge configuration (e.g. on an **ISO15118Ctrlr**
   **SetVariables.req**)
+* **set_stop_transaction_on_ev_side_disconnect** to apply ``StopTransactionOnEVSideDisconnect`` (OCPP 1.6) or
+  ``TxCtrlr.StopTxOnEVSideDisconnect`` (OCPP 2.x) at startup and on a change of the variable. Both are read-only by
+  default, so the value normally comes from the configuration.
 
 Variables received include **session_event** (drives the state machine and transaction handling), **powermeter** and
 **powermeter_public_key_ocmf**, **ev_info**, **hw_capabilities**, **supported_energy_transfer_modes**,

@@ -69,6 +69,7 @@ public:
     std::optional<std::string> get_master_pass_group_id() override;
     std::optional<std::string> get_tx_start_point() override;
     std::optional<std::string> get_tx_stop_point() override;
+    std::optional<bool> get_stop_tx_on_ev_side_disconnect() override;
 
     void init(init_args_t& args) override;
     void set_mode(modes_t new_mode) override {

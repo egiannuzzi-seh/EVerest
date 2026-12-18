@@ -150,6 +150,18 @@ cmds:
       description: Whether EvseManager accepted the update.
       type: string
       $ref: /evse_manager#/SetDerAvailableResult
+  set_stop_transaction_on_ev_side_disconnect:
+    description: >-
+      Sets whether unplugging the cable on the EV side ends the transaction (default true), as OCPP 1.6
+      StopTransactionOnEVSideDisconnect and OCPP 2.x TxCtrlr.StopTxOnEVSideDisconnect do. When false and the cable
+      stays in an AC socket, the transaction and its authorization are kept, charging resumes when the EV is plugged
+      in again, and the transaction ends when the cable is removed from the socket. Has no effect on HLC sessions
+      and in captive cable mode. Requires a BSP that publishes ac_pp_ampacity on every change, including the cable
+      removal in CP state A.
+    arguments:
+      value:
+        description: True to end the transaction when the cable is unplugged on the EV side.
+        type: boolean
 vars:
   session_event:
     description: Emits all events related to sessions
